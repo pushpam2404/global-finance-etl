@@ -2,4 +2,5 @@
 __pycache__/
 *.db
 *.csv
+!exchange_rate.csv
 code_log.txt

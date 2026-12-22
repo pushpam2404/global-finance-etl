@@ -1,19 +1,23 @@
-# Global Banking ETL Pipeline
+# Global banking ETL
 
-## Overview
-A robust ETL (Extract, Transform, Load) pipeline engineered in Python. It scrapes real-time market capitalization data for the world's top banks, normalizes the currency using vectorized Pandas operations, and loads the processed data into both a local SQL database and CSV format for downstream analysis.
+A small ETL script in Python. It scrapes the ten largest banks by market capitalization, converts the figures from US dollars to pounds, euros and rupees, and saves the result to a CSV file and a SQLite table.
 
-## Tech Stack
-* **Core:** Python 3.12+
-* **Data Processing:** Pandas, NumPy (Vectorized operations for performance)
-* **Extraction:** BeautifulSoup4, Requests
-* **Storage:** SQLite3
+## How it works
 
-## Key Features
-* **Resilient Extraction:** targeted scraping logic to handle HTML structure variations.
-* **Optimized Transformation:** Replaced loop-based calculations with NumPy vectorization for faster runtime.
-* **Audit Logging:** Full-stage timestamp logging for process tracking and debugging.
+1. **Extract:** Requests and BeautifulSoup read the "By market capitalization" table from an [archived Wikipedia page](https://web.archive.org/web/20230908091635/https://en.wikipedia.org/wiki/List_of_largest_banks) (September 2023). The snapshot never changes, so every run gives the same numbers.
+2. **Transform:** pandas adds one column per currency, using the rates in `exchange_rate.csv`.
+3. **Load:** the table goes to `Largest_banks_data.csv` and to `Largest_banks` in `Banks.db`.
+4. **Query:** three SQL queries run against the new table and print their results.
 
-## How to Run
-1.  Install dependencies: `pip install -r requirements.txt`
-2.  Run the pipeline: `python banks_project.py`
+Each stage writes a timestamped line to `code_log.txt`.
+
+## Run it
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python bank_project.py
+```
+
+The rates in `exchange_rate.csv` are fixed values, not live ones. Edit the file to use your own.

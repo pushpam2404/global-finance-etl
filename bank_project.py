@@ -1,7 +1,6 @@
 import requests
 import sqlite3
 import pandas as pd
-import numpy as np
 from bs4 import BeautifulSoup
 from datetime import datetime
 
@@ -34,9 +33,7 @@ def extract(url, table_attribs):
     page = requests.get(url).text
     soup = BeautifulSoup(page, 'html.parser')
     
-    df = pd.DataFrame(columns=table_attribs)
-    
-    # Matching your screenshot logic: specific ID search
+    banks = []
     heading = soup.find('span', {'id': 'By_market_capitalization'})
     table = heading.find_next('table')
     rows = table.find('tbody').find_all('tr')
@@ -48,17 +45,9 @@ def extract(url, table_attribs):
             name = cols[1].find_all('a')[1]['title'] if len(cols[1].find_all('a')) > 1 else cols[1].get_text(strip=True)
             mc_usd = float(cols[2].get_text(strip=True))
             
-            data_dict = {
-                "Name": name,
-                "MC_USD_Billion": mc_usd
-            }
-            
-            # Your preferred implementation: pd.concat inside the loop
-            df1 = pd.DataFrame(data_dict, index=[0])
-            df = pd.concat([df, df1], ignore_index=True)
+            banks.append([name, mc_usd])
     
-    # Requirement: Return only the top 10
-    final_df = df.head(10)
+    final_df = pd.DataFrame(banks, columns=table_attribs).head(10)
     
     print(final_df)
     return final_df
@@ -70,10 +59,8 @@ def transform(df, csv_path):
     # Convert to dictionary for fast lookup
     exchange_rate = exchange_rate_df.set_index('Currency').to_dict()['Rate']
     
-    # Vectorized calculation (Your logic)
-    df['MC_GBP_Billion'] = [np.round(x * exchange_rate['GBP'], 2) for x in df['MC_USD_Billion']]
-    df['MC_EUR_Billion'] = [np.round(x * exchange_rate['EUR'], 2) for x in df['MC_USD_Billion']]
-    df['MC_INR_Billion'] = [np.round(x * exchange_rate['INR'], 2) for x in df['MC_USD_Billion']]
+    for currency in ('GBP', 'EUR', 'INR'):
+        df[f'MC_{currency}_Billion'] = (df['MC_USD_Billion'] * exchange_rate[currency]).round(2)
     
     print("\nTransformed Data")
     print(df)
